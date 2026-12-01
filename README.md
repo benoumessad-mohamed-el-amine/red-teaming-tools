@@ -1,131 +1,82 @@
-# Red Teaming Tools - Python Edition
+# Red Teaming Tools — Python Edition
 
-A collection of Python-based security tools designed for educational purposes and authorized penetration testing. This repository contains utilities for network analysis, vulnerability assessment, and security research.
+A small, curated set of Python security scripts for **learning offensive techniques and the defenses against them**, in controlled, authorized environments. Each tool is paired with a *Detection & Defense* section, because understanding how an attack looks on the wire is the point.
 
-## ⚠️ Disclaimer
+## ⚠️ Authorized use only
 
-**All tools in this repository are for educational and authorized security testing only.** Unauthorized access to networks or systems is illegal. You must have explicit written permission from the owner before testing any network or system. Misuse may result in criminal charges.
+These tools are for **education and authorized security testing only**. Running them against systems or networks you do not own, without explicit written permission, is illegal in most jurisdictions and may result in criminal charges. You are solely responsible for how you use them.
 
-## About This Repository
+If you are learning, use your own lab: a VM, an isolated network, or a deliberately vulnerable target you control.
 
-This is a curated collection of Python security tools focused on providing hands-on learning opportunities for information security professionals and students. Each tool is designed to be modular, well-documented, and suitable for authorized security assessments in controlled environments.
+## Requirements
 
+- **OS:** Linux (Kali Linux recommended for the wireless tooling)
+- **Python:** 3.8+
+- **Privileges:** some tools require `sudo`/root
+- **Python deps:** `pip install -r requirements.txt`
+- **System deps:** `wifi_dos.py` needs the `aircrack-ng` suite; `nmap_vuln_scanner.py` needs `nmap` and, optionally, `searchsploit` (`exploitdb`).
 
-## Getting Started
-
-### Prerequisites
-
-- **OS**: Linux (Kali Linux recommended)
-- **Python**: 3.6 or higher
-- **Permissions**: Superuser/sudo access
-- **Dependencies**: Vary by tool (see individual tool documentation)
-
-### Quick Setup
-
-1. Clone the repository:
 ```bash
-git clone git@github.com:benoumessad-mohamed-el-amine/red-teaming-tools.git
+git clone https://github.com/benoumessad-mohamed-el-amine/red-teaming-tools.git
+cd red-teaming-tools
+pip install -r requirements.txt
 ```
 
-2. Review the requirements for specific tools you want to use
+## Tools
 
-3. Install dependencies as needed for each tool
+### `DNS_resolver.py` — DNS & WHOIS reconnaissance
+Passive-ish recon: resolves A/AAAA/CNAME/MX/NS/TXT records and can fetch public WHOIS data.
 
-4. Run tools with appropriate privileges:
 ```bash
-sudo python3 wifi_dos.py
+python3 DNS_resolver.py example.com
+python3 DNS_resolver.py example.com --whois
 ```
 
-## Tools Included
+**Detection & Defense:** DNS resolution of public records is normal traffic and generally not a reliable attack signal on its own. Defensively, minimize information leaked via TXT/records, and watch authoritative-server logs for enumeration patterns (rapid, sequential queries across many record types or subdomains).
 
-### WiFi DoS Tool (`wifi_dos.py`)
-A network analysis tool for WiFi security assessment. Includes network detection, interface management, and comprehensive logging capabilities.
+---
 
-**Status**: Active  
-**Requirements**: aircrack-ng suite, WiFi adapter  
-**Privilege Level**: Root required
+### `nmap_vuln_scanner.py` — service discovery + CVE lookup
+Wraps `nmap` to discover open TCP ports, fingerprint service versions, grab banners, and cross-reference results against the NVD CVE API (and optionally `searchsploit`).
 
-## Development Standards
+```bash
+python3 nmap_vuln_scanner.py 192.168.56.10
+# or set TARGET in a .env file; an optional NVD API_KEY raises rate limits
+```
 
-- All tools require comprehensive documentation
-- Code should follow PEP 8 guidelines
-- Error handling must be robust
-- Tools must display appropriate disclaimers
-- Automated cleanup of temporary files recommended
+**Detection & Defense:** a full-range `-p-` scan followed by version probes is loud. Blue-team signals: many SYNs to sequential/closed ports from one source, connections to rarely-used ports, and version-probe banner grabs. Mitigations: rate-limit and alert on port scans (e.g. firewall/IDS scan detection), reduce service banners, patch exposed services, and keep an accurate inventory so unexpected open ports stand out.
+
+---
+
+### `sshole.py` — SSH default-credential / reverse-shell demonstration
+Demonstrates the classic attack against devices left on **known default credentials** (the infamous jailbroken-iOS `alpine` root password) and how a foothold becomes a reverse shell. Intended purely to illustrate *why default creds are dangerous*.
+
+**Detection & Defense:** this is the highest-value lesson in the repo. Defenses: never ship or leave default credentials; enforce key-based SSH auth and disable password auth; fail2ban / rate-limit auth attempts; alert on repeated auth failures from one source; and monitor for outbound connections from servers to unexpected hosts (the reverse-shell callback). Egress filtering that blocks arbitrary outbound ports stops most reverse shells.
+
+---
+
+### `wifi_dos.py` — WiFi deauthentication (availability attack) demo
+Uses the `aircrack-ng` suite to enumerate nearby access points and demonstrate a deauthentication denial-of-service against **your own** wireless network, to show how trivially 802.11 management frames can disrupt availability.
+
+**Detection & Defense:** deauth floods appear as a burst of 802.11 deauthentication/disassociation management frames. Defenses: enable **802.11w (Management Frame Protection)**, which cryptographically protects management frames and defeats classic deauth attacks; use a WIDS/WIPS to alert on deauth storms; and prefer WPA3, where MFP is mandatory.
+
+## Project standards
+
+- PEP 8, clear docstrings, robust error handling
+- Prominent authorization disclaimers on anything intrusive
+- Every tool documents how to **detect and defend against** the technique it demonstrates
 
 ## Contributing
 
-We welcome contributions from the security community! Please ensure:
-
-- Your tool includes proper legal disclaimers
-- Code is well-commented and documented
-- Functionality is thoroughly tested
-- README or docstring explains usage
-- Edge cases are handled gracefully
-
-### Contribution Process
-
-1. Fork the repository
-2. Create a feature branch: `git checkout -b feature/new-tool`
-3. Commit your changes: `git commit -am 'Add new security tool'`
-4. Push to the branch: `git push origin feature/new-tool`
-5. Submit a pull request with detailed description
-
-## Security & Ethics
-
-- **Test only with authorization**: Always obtain written permission
-- **Responsible disclosure**: Report vulnerabilities through proper channels
-- **Educational focus**: These tools are for learning, not malicious use
-- **Legal compliance**: Understand and follow applicable laws in your jurisdiction
-
-## Python Version Support
-
-- Python 3.6+
-- Python 3.12+ recommended for security updates
-
-## Common Requirements
-
-Most tools in this repository may require:
-
-- Linux environment (Kali Linux preferred)
-- Superuser privileges
-- Network-related Linux utilities
-- CSV/logging capabilities
-
-## Installation Issues
-
-Before reporting issues, ensure you have:
-
-- Latest Python version installed
-- All tool-specific dependencies met
-- Proper file permissions set
-- Sufficient disk space available
-
-## Project Goals
-
-- Provide practical security learning tools
-- Maintain clean, readable Python code
-- Document all functionality thoroughly
-- Foster ethical security research
-- Build a community of security professionals
+Contributions that improve safety, clarity, or the defensive guidance are especially welcome. New tools should include a usage example and a Detection & Defense section. Please do not submit tooling aimed at mass-targeting, non-consensual use, or evading defenses for malicious purposes.
 
 ## Resources
 
 - [Kali Linux Documentation](https://www.kali.org/docs/)
-- [Python Security Best Practices](https://owasp.org/)
+- [OWASP](https://owasp.org/)
 - [NIST Cybersecurity Framework](https://www.nist.gov/cyberframework/)
-
-Documentation improvements
-
-
-
-## Support & Contact
-
-For questions, issues, or suggestions:
-- Open an issue on GitHub
-- Submit a pull request with improvements
-- Review existing documentation first
+- [NVD — National Vulnerability Database](https://nvd.nist.gov/)
 
 ---
 
-**Remember**: Use these tools responsibly and legally. Always get authorization before testing any system or network you don't own.
+**Use responsibly and legally. Always get written authorization before testing any system or network you do not own.**

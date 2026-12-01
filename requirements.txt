@@ -1,0 +1,13 @@
+# Dependencies for the authorized-use tooling in this repository.
+# Install with: pip install -r requirements.txt
+
+dnspython>=2.4        # DNS_resolver.py
+requests>=2.31        # DNS_resolver.py, nmap_vuln_scanner.py
+beautifulsoup4>=4.12  # DNS_resolver.py, nmap_vuln_scanner.py
+python-nmap>=0.7      # nmap_vuln_scanner.py
+python-dotenv>=1.0    # nmap_vuln_scanner.py
+paramiko>=3.4         # sshole.py
+
+# wifi_dos.py additionally relies on the aircrack-ng suite being installed
+# on the host (airmon-ng, airodump-ng, aireplay-ng) — these are system
+# packages, not pip modules (e.g. `sudo apt install aircrack-ng`).
